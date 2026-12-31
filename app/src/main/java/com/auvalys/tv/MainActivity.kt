@@ -98,7 +98,7 @@ private fun AuvalysApp() {
                 val e = eq
                 if (e != null) {
                     val count = e.numberOfPresets.toInt()
-                    if (count > 0) eqNames = (0 until count).map { e.get presetName it }
+                    if (count > 0) eqNames = (0 until count).map { e.getPresetName(it.toShort()) }
                 }
             }
         }
