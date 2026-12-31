@@ -166,11 +166,16 @@ private fun AuvalysApp() {
                                         player.prepare()
                                         player.play()
                                     }, onFavorite = {
-                                        // Favorites are stored in the Favorites playlist.
-                                        val existing = playlists.indexOfFirst { it.name == "Favorites" }
-                                        playlists = if (existing >= 0) playlists.mapIndexed { i, p ->
-                                            if (i == existing) p.copy(songs = (p.songs + song).distinctBy { it.uri }) else p
-                                        } else playlists + UserPlaylist("Favorites", listOf(song))
+                                        if (selectedPlaylist in playlists.indices) {
+                                            playlists = playlists.mapIndexed { i, p ->
+                                                if (i == selectedPlaylist) p.copy(songs = (p.songs + song).distinctBy { it.uri }) else p
+                                            }
+                                        } else {
+                                            val existing = playlists.indexOfFirst { it.name == "Favorites" }
+                                            playlists = if (existing >= 0) playlists.mapIndexed { i, p ->
+                                                if (i == existing) p.copy(songs = (p.songs + song).distinctBy { it.uri }) else p
+                                            } else playlists + UserPlaylist("Favorites", listOf(song))
+                                        }
                                     })
                                 }
                             }
