@@ -7,7 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -19,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.delay
 
 private data class Song(val uri: Uri, val title: String)
 private data class UserPlaylist(val name: String, val songs: List<Song>)
@@ -50,6 +58,8 @@ class MainActivity : ComponentActivity() {
 private fun AuvalysApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(2400); showSplash = false }
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var playlists by remember { mutableStateOf<List<UserPlaylist>>(emptyList()) }
     var selectedPlaylist by remember { mutableIntStateOf(-1) }
@@ -123,10 +133,12 @@ private fun AuvalysApp() {
             onSurface = Color(0xFFF4F6FA)
         )
     ) {
-        Row(Modifier.fillMaxSize().background(Color(0xFF090B0F)).padding(28.dp)) {
+        Crossfade(targetState = showSplash, animationSpec = tween(650), label = "app-entry") { splash ->
+            if (splash) {
+                AuvalysSplash()
+            } else Row(Modifier.fillMaxSize().background(Color(0xFF090B0F)).padding(28.dp)) {
             Column(Modifier.width(220.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("AUVALYS", fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp, color = Color(0xFFE6EAF0))
-                Text("MUSIC FOR YOUR TV", fontSize = 10.sp, letterSpacing = 2.sp, color = Color(0xFF8993A3))
+                AuvalysBrand()
                 Spacer(Modifier.height(20.dp))
                 listOf("LIBRARY", "PLAYLISTS", "EQUALIZER").forEach { tab ->
                     val chosen = activeTab == tab
@@ -268,6 +280,7 @@ private fun AuvalysApp() {
                 )
             }
         }
+        }
         if (showCreatePlaylist) {
             AlertDialog(
                 onDismissRequest = { showCreatePlaylist = false },
@@ -285,6 +298,69 @@ private fun AuvalysApp() {
                 },
                 dismissButton = { TextButton(onClick = { showCreatePlaylist = false }) { Text("CANCEL") } }
             )
+        }
+    }
+}
+
+
+@Composable
+private fun AuvalysBrand() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        AuvalysMark(Modifier.size(42.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("Auvalys", fontSize = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp, color = Color(0xFFF0F2F6))
+            Text("MUSIC FOR YOUR TV", fontSize = 8.sp, letterSpacing = 1.8.sp, color = Color(0xFF8993A3))
+        }
+    }
+}
+
+@Composable
+private fun AuvalysMark(modifier: Modifier = Modifier) {
+    Box(
+        modifier.background(Color(0xFF202833), RoundedCornerShape(13.dp))
+            .border(1.dp, Color(0xFF46515F), RoundedCornerShape(13.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.width(3.dp).height(12.dp).background(Color(0xFF9BA9BA), RoundedCornerShape(4.dp)))
+            Box(Modifier.width(3.dp).height(22.dp).background(Color(0xFFE4E9F0), RoundedCornerShape(4.dp)))
+            Box(Modifier.width(3.dp).height(16.dp).background(Color(0xFFB7C2D0), RoundedCornerShape(4.dp)))
+        }
+    }
+}
+
+@Composable
+private fun AuvalysSplash() {
+    val transition = rememberInfiniteTransition(label = "logo-pulse")
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f, targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulse"
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.28f, targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "glow"
+    )
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    Box(Modifier.fillMaxSize().background(Color(0xFF090B0F)), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(700)) + scaleIn(initialScale = 0.82f, animationSpec = tween(850, easing = FastOutSlowInEasing))
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(
+                    Modifier.size(118.dp).graphicsLayer(scaleX = pulse, scaleY = pulse)
+                        .background(Color(0xFF18212B).copy(alpha = glow), RoundedCornerShape(32.dp))
+                        .border(1.dp, Color(0xFF637184).copy(alpha = glow), RoundedCornerShape(32.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AuvalysMark(Modifier.size(88.dp))
+                }
+                Text("Auvalys", fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, color = Color(0xFFF0F2F6))
+                Text("MUSIC FOR YOUR TV", fontSize = 10.sp, letterSpacing = 3.sp, color = Color(0xFF8993A3))
+            }
         }
     }
 }
